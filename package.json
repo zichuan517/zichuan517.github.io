@@ -1,0 +1,17 @@
+{
+  "name": "zichuan-homepage",
+  "private": true,
+  "scripts": {
+    "diary:build": "node scripts/build-diary.mjs",
+    "test": "node --test tests/calendar-model.test.mjs tests/diary-build.test.mjs",
+    "test:browser": "node --test tests/diary-browser.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "markdown-it": "15.0.3",
+    "playwright": "1.65.1",
+    "sanitize-html": "2.18.2"
+  }
+}
