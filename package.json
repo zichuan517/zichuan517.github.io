@@ -3,13 +3,18 @@
   "private": true,
   "scripts": {
     "diary:build": "node scripts/build-diary.mjs",
-    "test": "node --test tests/calendar-model.test.mjs tests/diary-build.test.mjs",
-    "test:browser": "node --test tests/diary-browser.test.mjs"
+    "diary:rekey": "node scripts/build-diary.mjs --rekey",
+    "site:check": "node scripts/stage-site.mjs --check",
+    "site:build": "node scripts/stage-site.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test tests/calendar-model.test.mjs tests/diary-crypto.test.mjs tests/diary-build.test.mjs tests/site-build.test.mjs",
+    "test:browser": "node --test tests/diary-browser.test.mjs tests/diary-reader.test.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "devDependencies": {
+    "dompurify": "3.5.0",
     "markdown-it": "15.0.3",
     "playwright": "1.65.1",
     "sanitize-html": "2.18.2"

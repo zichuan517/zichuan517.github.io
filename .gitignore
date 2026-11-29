@@ -1,2 +1,10 @@
 /docs/
 node_modules/
+
+# Private local diary drafts, including editor backups and attachments.
+/diary/entries/*
+!/diary/entries/.gitkeep
+/diary/.build.lock
+
+# Allowlisted public deployment output; regenerate before publishing.
+/dist/

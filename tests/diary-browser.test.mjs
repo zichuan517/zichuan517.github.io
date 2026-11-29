@@ -26,7 +26,7 @@ before(async () => {
     try {
       let relative = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '');
       if (!relative || relative.endsWith('/')) relative += 'index.html';
-      const filename = path.resolve(rootDir, relative);
+      const filename = path.resolve(rootDir, 'dist', relative);
       assert(filename.startsWith(rootDir + path.sep));
       const data = await readFile(filename);
       response.writeHead(200, { 'Content-Type': mime[path.extname(filename)] || 'application/octet-stream' });
@@ -56,6 +56,12 @@ async function pageFor(t, options = {}) {
   page.setDefaultTimeout(2500);
   await page.clock.setFixedTime(new Date('2026-11-29T12:00:00+08:00'));
   return page;
+}
+
+async function unlock(page) {
+  await page.getByLabel('Diary password', { exact: true }).fill('public-test-only-password-2026');
+  await page.getByRole('button', { name: 'Unlock entry', exact: true }).click();
+  await page.locator('#entry-heading').filter({ hasText: 'A quiet thought' }).waitFor();
 }
 
 test('only the sun enters the diary at desktop and mobile avatar sizes', async t => {
@@ -100,8 +106,9 @@ test('links only written dates and returns from an article to the same calendar 
   assert.equal(await page.locator('#calendar-days a').count(), 1);
   assert.equal(await page.locator('a[data-date="2026-11-28"]').count(), 0);
   await page.locator('a[data-date="2026-11-29"]').click();
-  await page.waitForURL('**/posts/2026-11-29.html');
-  assert.equal(await page.locator('h1').innerText(), 'A quiet thought');
+  await page.waitForURL('**/*entry=2026-11-29');
+  await unlock(page);
+  assert.equal(await page.locator('#entry-heading').innerText(), 'A quiet thought');
   assert.match(await page.locator('.entry-prose').innerText(), /你好，世界/);
   await page.getByRole('link', { name: 'Back to diary' }).click();
   assert.equal(await page.locator('#month-heading').innerText(), 'November 2026');
@@ -154,7 +161,7 @@ test('a swipe starting on a written date does not open it, but a touch tap does'
   const page = await pageFor(t, { viewport: { width: 390, height: 900 }, isMobile: true, hasTouch: true });
   await page.goto(base + '/diary/index.html?month=2026-11');
   await page.locator('a[data-date="2026-11-29"]').tap();
-  await page.waitForURL('**/posts/2026-11-29.html');
+  await page.waitForURL('**/*entry=2026-11-29');
   await page.goto(base + '/diary/index.html?month=2026-11');
   const entry = await page.locator('a[data-date="2026-11-29"]').boundingBox();
   const start = { x: entry.x + entry.width / 2, y: entry.y + entry.height / 2 };
@@ -163,15 +170,16 @@ test('a swipe starting on a written date does not open it, but a touch tap does'
   assert.equal(await page.locator('#month-heading').innerText(), 'December 2026');
   await page.getByRole('button', { name: 'Previous month' }).tap();
   await page.locator('a[data-date="2026-11-29"]').tap();
-  await page.waitForURL('**/posts/2026-11-29.html');
-  assert.equal(await page.locator('h1').innerText(), 'A quiet thought');
+  await page.waitForURL('**/*entry=2026-11-29');
+  await unlock(page);
+  assert.equal(await page.locator('#entry-heading').innerText(), 'A quiet thought');
 });
 
 test('an empty archive also works when opened directly as a local HTML file', async t => {
   const page = await pageFor(t);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(pathToFileURL(path.join(emptyRoot, 'diary/index.html')).href);
+  await page.goto(pathToFileURL(path.join(emptyRoot, 'dist/diary/index.html')).href);
   assert.equal(await page.locator('#month-heading').innerText(), 'November 2026');
   assert.equal(await page.locator('#calendar-days a').count(), 0);
   assert.equal(await page.locator('#empty-state').isVisible(), true);
@@ -179,7 +187,7 @@ test('an empty archive also works when opened directly as a local HTML file', as
   assert.equal(await page.locator('#month-heading').innerText(), 'October 2026');
   assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(pathToFileURL(path.join(emptyRoot, 'diary/index.html')).href);
+  await page.goto(pathToFileURL(path.join(emptyRoot, 'dist/diary/index.html')).href);
   await mkdir(path.join(projectRoot, 'docs/diary-work'), { recursive: true });
   await page.screenshot({ path: path.join(projectRoot, 'docs/diary-work/diary-empty-desktop.png'), fullPage: true });
 });
@@ -195,7 +203,8 @@ test('keeps narrow pages readable and saves desktop and phone previews', async t
     assert.equal(await page.locator('#calendar-days a').count(), 1);
     await page.screenshot({ path: path.join(screenshots, `diary-${name}.png`), fullPage: true });
   }
-  await page.goto(base + '/diary/posts/2026-11-29.html');
+  await page.goto(base + '/diary/index.html?month=2026-11&entry=2026-11-29');
+  await unlock(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.screenshot({ path: path.join(screenshots, 'diary-article-mobile.png'), fullPage: true });
 });

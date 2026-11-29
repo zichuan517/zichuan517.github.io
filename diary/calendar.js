@@ -9,6 +9,7 @@
   const next = document.getElementById('next-month');
   const surface = document.querySelector('.calendar-surface');
   let displayedMonth;
+  const reader = globalThis.DiaryReader.mount({ hasEntry: date => entries.has(date), onNavigate: navigateUrl });
 
   function currentDate() {
     const now = new Date();
@@ -51,7 +52,7 @@
       if (day.date === today) element.setAttribute('aria-current', 'date');
       if (entry) {
         element.href = entry.url;
-        element.setAttribute('aria-label', calendar.formatDate(day.date) + ' — ' + entry.title);
+        element.setAttribute('aria-label', calendar.formatDate(day.date) + ' — Encrypted diary entry');
         count++;
       }
       const number = document.createElement('span');
@@ -77,8 +78,21 @@
     if (month === displayedMonth) return;
     const url = new URL(location.href);
     url.searchParams.set('month', month);
+    url.searchParams.delete('entry');
+    navigateUrl(url);
+  }
+
+  function renderRoute() {
+    const url = new URL(location.href);
+    const date = url.searchParams.get('entry');
+    renderMonth(readMonth());
+    reader.show(date);
+  }
+
+  function navigateUrl(value) {
+    const url = new URL(value, location.href);
     history.pushState(null, '', url);
-    renderMonth(month);
+    renderRoute();
   }
 
   function move(offset) {
@@ -89,7 +103,13 @@
   previous.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
   document.getElementById('today-button').addEventListener('click', () => navigate(calendar.monthKey(new Date())));
-  window.addEventListener('popstate', () => renderMonth(readMonth()));
+  window.addEventListener('popstate', renderRoute);
+  tbody.addEventListener('click', event => {
+    const link = event.target.closest('a.has-entry');
+    if (!link || suppressClick || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    navigateUrl(link.href);
+  });
   // Refresh today's marker after leaving the tab open overnight.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) renderMonth(displayedMonth);
@@ -121,5 +141,5 @@
     }
   }, true);
 
-  renderMonth(readMonth());
+  renderRoute();
 })();

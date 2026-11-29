@@ -5,27 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
     <title>Diary · Zichuan Wang</title>
     <link rel="icon" type="image/png" href="../favicon.png">
     <link rel="stylesheet" href="diary.css">
     <script defer src="calendar-model.js"></script>
     <script defer src="entries.js"></script>
+    <script defer src="crypto.js"></script>
+    <script defer src="vendor/purify.min.js"></script>
+    <script defer src="reader.js"></script>
     <script defer src="calendar.js"></script>
   </head>
-  <body>
+  <body class="calendar-page">
     <a class="skip-link" href="#diary-main">Skip to calendar</a>
     <div class="diary-shell">
       <header class="diary-topbar">
         <a class="back-link" href="../index.html"><span aria-hidden="true">←</span> Homepage</a>
-        <span class="notebook-label">A PERSONAL NOTEBOOK</span>
+        <button id="lock-diary" class="quiet-button" type="button" hidden>Lock diary</button>
       </header>
 
       <main id="diary-main" tabindex="-1">
+        <div id="calendar-view">
         <div class="diary-intro">
           <span class="sun-symbol" aria-hidden="true">☼</span>
-          <p class="eyebrow">A LITTLE SPACE FOR THOUGHTS</p>
           <h1>Diary<span class="title-period">.</span></h1>
-          <p class="diary-subtitle">A few words, every now and then.</p>
         </div>
 
         <section class="calendar-card" aria-label="Diary calendar">
@@ -63,6 +67,23 @@
         <div class="empty-state" id="empty-state" hidden>
           <p>No entries yet.</p>
         </div>
+        </div>
+
+        <section id="entry-view" class="entry" aria-labelledby="entry-heading" hidden>
+          <a id="back-to-calendar" class="back-link" href="index.html"><span aria-hidden="true">←</span> Back to diary</a>
+          <p class="eyebrow reader-date"><time id="entry-date"></time></p>
+          <h1 id="entry-heading">Encrypted entry</h1>
+          <form id="unlock-form" class="unlock-form">
+            <p>This entry is encrypted. Enter your diary password to read it.</p>
+            <label for="diary-password">Diary password</label>
+            <div class="unlock-controls">
+              <input id="diary-password" type="password" autocomplete="off" spellcheck="false" required>
+              <button id="unlock-button" type="submit">Unlock entry</button>
+            </div>
+          </form>
+          <p id="unlock-message" class="unlock-message" role="status" aria-live="polite"></p>
+          <article class="entry-prose" hidden></article>
+        </section>
       </main>
       <footer class="diary-footer">Zichuan Wang <span aria-hidden="true">·</span> Diary</footer>
     </div>

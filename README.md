@@ -1,109 +1,147 @@
 # Zichuan Wang's homepage
 
 An English academic homepage for https://zichuan517.github.io/.
-Built with HTML and CSS. No installation or build step is required.
+The avatar's sun is a discreet entrance to the Diary. Its calendar and
+writing dates are public; diary titles and text require a password.
 
-The optional Diary uses a local generation step when adding or editing
-entries. Reading the published site requires no installation.
+## Local setup and preview
 
-## Preview
+Install Node.js **22.12.0 or later**, then run `npm ci` once in this folder.
+Run `npm run preview` and open **http://127.0.0.1:4173/**. Press Ctrl+C to stop.
+The preview serves only a generated public deployment folder, so private
+drafts are inaccessible even when they are inside this project.
+If preview is already running, regenerate with `npm run diary:build`, then
+run `npm run site:build` and refresh the browser to see your latest changes.
 
-Open `index.html` in a browser. The page also works from a static web server.
+On Windows, use `npm.cmd` in place of `npm` if PowerShell blocks npm.ps1.
+The public calendar can still be opened directly as HTML, but encrypted
+reading needs HTTPS or the localhost preview server.
 
-## Edit
+## Write a private diary entry
 
-- `index.html`: profile information, links, navigation, and section content.
-- `styles.css`: typography, spacing, colors, and responsive layouts.
-- `me.jpg`: the supplied profile image, preserved unchanged.
+1. Create `diary/entries/YYYY-MM-DD.md` locally, on any date you want.
+   There is no daily writing requirement. Everything in that directory
+   except `.gitkeep` is ignored by Git, including drafts and editor backups.
+2. Use the first `# Heading` as the title; without it, the date is the title.
+   Write in English, Chinese, or both. Lists, emphasis, quotes, code and
+   ordinary links are supported. Raw HTML remains inert text.
+3. Run **`npm run diary:build`** in an interactive terminal. On the first
+   nonempty build, choose and confirm a password; later builds ask for the
+   current password. Input is hidden. Use a password-manager-generated
+   random password of at least 20 characters and keep a safe backup.
+4. Run **`npm run preview`** to review the public calendar and unlock an entry.
+5. Publish the generated public assets using the procedure below. Never
+   upload the whole working directory through a file upload interface.
 
-Course PDFs live in `uploads/` and are linked from the Courses section.
-Add further content inside each section's `section-body` in `index.html`.
-When adding a PDF, upload the file and link its exact, case-sensitive path.
-The GitHub profile URL is based on the supplied homepage username.
+The encryption command never accepts passwords as command-line arguments
+and never writes them to files. There is no password reset service. Do not
+paste your real password into a chat, a command, source code or a Git commit.
 
-## Diary
+Builds and staging are serialized with `diary/.build.lock`. If a process
+is interrupted and leaves that ignored lock file behind, first confirm
+that no diary build/staging process is running, then remove the lock and
+retry. A missing encrypted archive or inconsistent metadata is an error;
+restore the verified files from backup/Git rather than reinitializing.
 
-Click the sun in the profile picture to open `diary/index.html`. The calendar
-supports previous/next month buttons, horizontal touch swipes, and a Today
-button. Dates with a dot link to an entry; all other dates stay empty. There
-is no daily writing requirement: write on any date, as often or as rarely
-as you like.
+Your private `.md` files stay editable in this folder. Git ignore rules
+do not remove files already committed to Git; the generator refuses tracked
+drafts. Never force-add private drafts. Back them up separately: a Git clone
+contains ciphertext, not the ignored original Markdown.
 
-### Write an entry
+Markdown images and private attachments are not supported in this first
+release. The generator rejects image references so that a public image is
+not accidentally treated as private. Public course files in `uploads/`
+remain public.
 
-1. Install Node.js 22.12.0 or later. In this project folder, run `npm ci` once.
-2. Create `diary/entries/YYYY-MM-DD.md`, using the date you want to write
-   under. Use one file per date; its first level-one heading becomes the
-   title. If no title is given, the page uses the date.
-3. Write in English, Chinese, or both. Standard Markdown headings, lists,
-   emphasis, links, blockquotes, and code blocks are supported. Raw HTML
-   is displayed as text rather than executed.
-4. Run `npm run diary:build`. On Windows, `npm.cmd run diary:build` also
-   works if PowerShell blocks the npm script.
-5. Open `diary/index.html` locally to preview, or open the homepage and
-   click its sun. No local web server is required.
-6. Commit and upload the **whole `diary/` folder**, including the generated
-   `entries.js` and `posts/*.html`, along with your homepage changes. GitHub
-   Pages serves these ready-made files; it does not run this generator.
+### Edit, remove and change password
 
-For example, a file named `diary/entries/2026-11-29.md` could contain:
+- **Edit:** change a local Markdown file and run `npm run diary:build` again.
+  Unchanged entries retain their existing ciphertext.
+- **Missing drafts:** a normal build preserves published entries without a
+  local Markdown file. This protects a fresh clone from erasing the archive.
+- **Remove:** after deleting the intended local drafts, run
+  `npm run diary:build -- --prune`. This explicitly removes **every** published
+  date lacking a local draft. Use it only on your complete local draft copy;
+  do not use it on a fresh clone without the drafts.
+- **Change password:** run `npm run diary:rekey`. Enter the current password,
+  then the new password twice. All retained entries are re-encrypted, even
+  when some original Markdown files are absent locally. Changing the password
+  cannot revoke old downloaded ciphertext or content already read.
+  An empty archive has no established password; after pruning all entries,
+  the next nonempty build asks you to choose and confirm a password again.
 
-```markdown
-# A title of your choice
+### How confidentiality works
 
-Write your thoughts here.
+Local generation renders Markdown in memory, then encrypts the title and
+body with AES-256-GCM. PBKDF2-HMAC-SHA-256 uses 600000 iterations and a random
+32-byte salt; each changed entry uses a fresh random 12-byte IV and a
+128-bit authentication tag. Version and public date are authenticated.
 
-## Another thought
+The public `diary/encrypted.json` contains configuration and encrypted
+entries together, so password changes replace them as a single atomic
+file. `diary/entries.js` contains dates and generic reader URLs, not titles
+or summaries. The website source, writing dates, ciphertext lengths and
+repository activity remain public.
 
-- A point to remember
-- A question to come back to
-```
-
-This is a writing example only; the initial published archive is empty.
-
-To edit an entry, update its Markdown file and run the generation command
-again. To delete it, remove its Markdown file and rebuild; the calendar and
-its generated article will be updated together. Keep the generated pages
-and sources in the same commit. The generator preserves handmade files
-and refuses to overwrite a handmade page with the same date.
-When publishing through Git, include deleted generated articles in the
-commit as well. If you manually upload files using GitHub's website, also
-delete the obsolete `diary/posts/YYYY-MM-DD.html` from the remote repository;
-uploading new files alone does not remove old articles.
-
-An article's **Back to diary** link returns to the same month. All Diary
-content is publicly accessible, including Markdown in this public repository.
-
-### Diary files
-
-- `diary/entries/`: your dated Markdown sources.
-- `diary/posts/`: generated articles; edit the sources instead.
-- `diary/entries.js`: generated date/title/link index.
-- `diary/index.html`, `diary/calendar.js`, `diary/calendar-model.js`, and
-  `diary/diary.css`: calendar, navigation, and reading styles.
-- `scripts/build-diary.mjs`: local Markdown-to-HTML generator.
-
-`node_modules/` is only needed locally and must not be uploaded.
-
-### Checks
-
-Run `npm test` for calendar and publication tests. Run
-`npm run test:browser` for browser interaction checks (Google Chrome must
-be installed; set `DIARY_BROWSER_CHANNEL=msedge` to use Microsoft Edge).
-Browser fixtures use temporary directories and never add example entries
-to your real diary. Screenshots are saved under the ignored `docs/diary-work/`.
+The reader sends no password to a server and stores no password, key or
+decrypted text in browser storage. A key stays in memory within that page.
+Refresh or **Lock diary** removes the unlocked state. Use a trusted browser
+and device; a compromised site publisher or malicious browser extension
+could still capture input. Public ciphertext can be downloaded for offline
+password guessing, so a strong password is essential.
 
 ## Publish on GitHub Pages
 
-1. Create or open the repository `zichuan517.github.io` under the `zichuan517` account.
-2. Upload `index.html`, `styles.css`, `me.jpg`, `favicon.png`, `.nojekyll`, and the complete `uploads/` and `diary/` folders to the root of the `main` branch. If you have written diary entries, run `npm run diary:build` first and include the generated files and any article deletions.
-3. In **Settings → Pages**, select **Deploy from a branch**, then **main** and **/ (root)**, and save.
-4. Wait for deployment to complete, then visit https://zichuan517.github.io/.
+1. After writing or editing, run `npm run diary:build` locally. Review your
+   Git changes; commit the encrypted file, date index and program changes.
+   Private drafts must never appear in `git status` as files to commit.
+2. Run **`npm run site:build`**. The ignored `dist/` folder contains only an
+   explicit public allowlist: the homepage, icon, styles, course uploads,
+   Diary program, date index and encrypted archive. It excludes drafts,
+   old plaintext Diary articles, dependencies, tests, logs and private docs.
+3. Push the reviewed source/program and encrypted artifacts to the
+   `zichuan517/zichuan517.github.io` repository when ready to publish.
+4. Set **Settings → Pages → Source → GitHub Actions**. In **Actions →
+   Deploy public site**, select **Run workflow** on the intended branch.
+   The supplied workflow packages only `dist/`; it does **not** decrypt or
+   encrypt drafts and needs no diary password or password secret.
+5. Visit https://zichuan517.github.io/ after the deployment completes.
 
-If that repository already contains a website, review its files before
-replacing them. Local changes are not automatically published.
+The workflow is manual, so simply editing or committing does not publish.
+If publishing manually to another static host, upload only the **contents
+of `dist/`**, never `diary/entries/` or the whole project. `.gitignore` controls
+Git, not arbitrary file uploads. Do not configure the local preview to
+serve the source directory.
 
-Official instructions: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
+`npm run site:check` checks the public index/archive, tracked drafts,
+legacy plaintext outputs and symlinks without generating a deployment.
+If old plaintext Diary files exist under `diary/posts/`, generation and
+publication stop so they can be moved out deliberately. If plaintext was
+already pushed, assess Git history and previous deployments separately;
+encrypting the latest version cannot undo earlier disclosure.
 
-The layout and section structure are inspired by https://wzyustc.github.io/;
-the HTML and CSS here are independently implemented.
+Official Pages workflow documentation:
+https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
+
+## Project files and checks
+
+- `index.html`, `styles.css`, `me.jpg`: homepage, styles and avatar.
+- `uploads/`: public course resources.
+- `diary/entries/`: ignored, private local Markdown drafts.
+- `diary/encrypted.json`: public authenticated ciphertext and KDF settings.
+- `diary/entries.js`: generated public dates and generic reader links.
+- `diary/crypto.js`, `reader.js`, `calendar.js`, `calendar-model.js`: crypto,
+  memory-only reading session, routing and calendar.
+- `scripts/build-diary.mjs`: local encrypted generation and masked prompts.
+- `scripts/stage-site.mjs`, `preview.mjs`: public staging and safe preview.
+- `diary/vendor/`: local DOMPurify and its license. When upgrading DOMPurify,
+  refresh the vendored files from the pinned package too.
+
+Run `npm test` for dates, cryptography, generation and staging checks.
+Run `npm run test:browser` for Chrome interaction and confidentiality checks;
+set `DIARY_BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
+Tests use temporary fixtures and public test-only passwords. They never
+write an example entry into the real draft directory. Local screenshots
+are stored under ignored `docs/diary-work/`.
+
+Layout inspired by https://wzyustc.github.io/; implementation is independent.
