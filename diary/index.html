@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Diary · Zichuan Wang</title>
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <link rel="stylesheet" href="diary.css">
+    <script defer src="calendar-model.js"></script>
+    <script defer src="entries.js"></script>
+    <script defer src="calendar.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#diary-main">Skip to calendar</a>
+    <div class="diary-shell">
+      <header class="diary-topbar">
+        <a class="back-link" href="../index.html"><span aria-hidden="true">←</span> Homepage</a>
+        <span class="notebook-label">A PERSONAL NOTEBOOK</span>
+      </header>
+
+      <main id="diary-main" tabindex="-1">
+        <div class="diary-intro">
+          <span class="sun-symbol" aria-hidden="true">☼</span>
+          <p class="eyebrow">A LITTLE SPACE FOR THOUGHTS</p>
+          <h1>Diary<span class="title-period">.</span></h1>
+          <p class="diary-subtitle">A few words, every now and then.</p>
+        </div>
+
+        <section class="calendar-card" aria-label="Diary calendar">
+          <div class="calendar-toolbar">
+            <h2 id="month-heading" aria-live="polite" aria-atomic="true">Calendar</h2>
+            <div class="month-controls">
+              <button class="today-button" id="today-button" type="button">Today</button>
+              <button class="arrow-button" id="previous-month" type="button" aria-label="Previous month"><span aria-hidden="true">←</span></button>
+              <button class="arrow-button" id="next-month" type="button" aria-label="Next month"><span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div class="calendar-surface">
+            <table class="calendar-grid" aria-labelledby="month-heading">
+              <thead>
+                <tr>
+                  <th scope="col"><abbr title="Monday">MON</abbr></th>
+                  <th scope="col"><abbr title="Tuesday">TUE</abbr></th>
+                  <th scope="col"><abbr title="Wednesday">WED</abbr></th>
+                  <th scope="col"><abbr title="Thursday">THU</abbr></th>
+                  <th scope="col"><abbr title="Friday">FRI</abbr></th>
+                  <th scope="col"><abbr title="Saturday">SAT</abbr></th>
+                  <th scope="col"><abbr title="Sunday">SUN</abbr></th>
+                </tr>
+              </thead>
+              <tbody id="calendar-days"></tbody>
+            </table>
+          </div>
+          <div class="calendar-notes">
+            <p class="calendar-legend"><span class="entry-dot" aria-hidden="true"></span> A day with an entry</p>
+            <p id="month-note" role="status"></p>
+          </div>
+          <noscript><p class="noscript-note">Please enable JavaScript to browse the diary calendar.</p></noscript>
+        </section>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <p>No entries yet.</p>
+        </div>
+      </main>
+      <footer class="diary-footer">Zichuan Wang <span aria-hidden="true">·</span> Diary</footer>
+    </div>
+  </body>
+</html>
