@@ -49,3 +49,13 @@ test('rejects weak settings, unknown versions and malformed payloads', async () 
   assert.throws(() => crypto.validateConfig({ ...config, password }));
   assert.throws(() => crypto.validatePayload({ date: entry.date, html: entry.html }));
 });
+
+test('accepts a 15-character password for encryption and decryption but rejects 14', async () => {
+  const config = crypto.createConfig();
+  const password15 = 'aB3!dE6@gH9#jK2';
+  const key = await crypto.deriveKey(password15, config);
+  const encrypted = await crypto.encryptEntry(entry, key);
+  const unlockKey = await crypto.deriveKey(password15, config);
+  assert.deepEqual(await crypto.decryptEntry(encrypted, unlockKey, entry.date), { title: entry.title, html: entry.html });
+  await assert.rejects(crypto.deriveKey('aB3!dE6@gH9#jK', config), /15/);
+});

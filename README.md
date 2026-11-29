@@ -28,7 +28,7 @@ reading needs HTTPS or the localhost preview server.
 3. Run **`npm run diary:build`** in an interactive terminal. On the first
    nonempty build, choose and confirm a password; later builds ask for the
    current password. Input is hidden. Use a password-manager-generated
-   random password of at least 20 characters and keep a safe backup.
+   random password of at least 15 characters and keep a safe backup.
 4. Run **`npm run preview`** to review the public calendar and unlock an entry.
 5. Publish the generated public assets using the procedure below. Never
    upload the whole working directory through a file upload interface.

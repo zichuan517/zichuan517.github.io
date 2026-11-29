@@ -5,6 +5,7 @@
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const format = 'zichuan-diary';
   const maxBytes = 4 * 1024 * 1024;
+  const minimumPasswordLength = 15;
 
   function exactKeys(value, keys) {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -56,8 +57,8 @@
   }
   async function deriveKey(password, config) {
     validateConfig(config);
-    if (typeof password !== 'string' || [...password].length < 20 || encoder.encode(password).length > 1024) {
-      throw new Error('Use a diary password with at least 20 characters (at most 1024 UTF-8 bytes).');
+    if (typeof password !== 'string' || [...password].length < minimumPasswordLength || encoder.encode(password).length > 1024) {
+      throw new Error(`Use a diary password with at least ${minimumPasswordLength} characters (at most 1024 UTF-8 bytes).`);
     }
     const material = await root.crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
     return root.crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64(config.kdf.salt, 32), iterations: config.kdf.iterations },
@@ -88,7 +89,7 @@
     validatePlaintext(result);
     return result;
   }
-  const api = Object.freeze({ createConfig, deriveKey, encryptEntry, decryptEntry, validateConfig, validatePayload, validateArchive });
+  const api = Object.freeze({ minimumPasswordLength, createConfig, deriveKey, encryptEntry, decryptEntry, validateConfig, validatePayload, validateArchive });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DiaryCrypto = api;
 })(globalThis);

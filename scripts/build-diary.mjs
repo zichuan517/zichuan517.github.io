@@ -134,10 +134,10 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     const drafts = await readdir(path.join(projectRoot, 'diary', 'entries'));
     let password, newPassword;
     if (archive.entries.length || drafts.some(name => name !== '.gitkeep') || args.includes('--rekey')) {
-      password = await promptPassword(archive.config ? 'Current diary password: ' : 'New diary password (20+ characters): ');
+      password = await promptPassword(archive.config ? 'Current diary password: ' : `New diary password (${crypto.minimumPasswordLength}+ characters): `);
       if (!archive.config && !args.includes('--rekey') && password !== await promptPassword('Confirm password: ')) throw new Error('Passwords do not match.');
       if (args.includes('--rekey')) {
-        newPassword = await promptPassword('New diary password (20+ characters): ');
+        newPassword = await promptPassword(`New diary password (${crypto.minimumPasswordLength}+ characters): `);
         if (newPassword !== await promptPassword('Confirm new password: ')) throw new Error('Passwords do not match.');
       }
     }

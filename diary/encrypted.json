@@ -1,6 +1,23 @@
 {
   "format": "zichuan-diary-archive",
   "version": 1,
-  "config": null,
-  "entries": []
+  "config": {
+    "format": "zichuan-diary",
+    "version": 1,
+    "kdf": {
+      "name": "PBKDF2",
+      "hash": "SHA-256",
+      "iterations": 600000,
+      "salt": "RsIoLOCXvUjptowL9v29TmGzRWHvz50SWWJFhsSip98="
+    }
+  },
+  "entries": [
+    {
+      "format": "zichuan-diary",
+      "version": 1,
+      "date": "2026-11-29",
+      "iv": "lS7i+v+peUlDPUd3",
+      "ciphertext": "cYUNPaQ/ifD3VDeZvFQl5TDtFmP63KK8/pMHkFPvFngk7FWtJpW/2CQX7oTHeuipcrew6NQ6u6LBMqtqyMTw2B2bffDJ43pCsvnSVX1ethaawjXm1Fg+eSVy12eV7ZBYnJ7BxH1Sz8uKO1pGruAmxVAbXRm4Ui0SMscSy/jApAlDTG5mL5KqIPJdBEGNvD56R97lWYnMBil8fBPqkICi/B5ucrk1Sh+cRfLCi4/mp60mVzR8KYeEWyNv5xmW8rQGIjzh89qdB5d+Sr8ZTZJgLzSRtXQGx2mcj68NEYNnOVc="
+    }
+  ]
 }

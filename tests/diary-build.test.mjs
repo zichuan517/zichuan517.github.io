@@ -65,7 +65,7 @@ test('fails closed without a strong password and preserves files on wrong passwo
   const f = await fixture(t);
   await f.source('2026-11-29.md', '# Secret');
   await assert.rejects(buildDiary({ rootDir: f.rootDir }), /password/i);
-  await assert.rejects(f.build({ password: 'short' }), /20/);
+  await assert.rejects(f.build({ password: 'short' }), /15/);
   await f.build();
   const before = await f.read('encrypted.json');
   const config = await f.read('encrypted.json');
