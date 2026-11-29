@@ -120,3 +120,34 @@ test('recognizes its generated pages after a Windows checkout changes line endin
   await buildDiary({ rootDir: f.rootDir });
   assert.match(await f.read('posts/2026-11-29.html'), /<h1>Updated<\/h1>/);
 });
+
+test('refuses differently cased handmade destination files before publishing anything', async t => {
+  const f = await fixture(t);
+  await f.source('2026-11-29.md', '# Existing entry');
+  await buildDiary({ rootDir: f.rootDir });
+  const beforeIndex = await f.read('entries.js');
+  const handmade = path.join(f.rootDir, 'diary', 'posts', '2026-11-28.HTML');
+  await writeFile(handmade, 'Handmade page: never overwrite.');
+  await f.source('2026-11-28.md', '# New entry');
+  await assert.rejects(buildDiary({ rootDir: f.rootDir }), /Refusing to overwrite/);
+  assert.equal(await readFile(handmade, 'utf8'), 'Handmade page: never overwrite.');
+  assert.equal(await f.read('entries.js'), beforeIndex);
+});
+
+test('browser fixtures exclude preexisting diary content from their asset source', async t => {
+  const f = await fixture(t);
+  await f.source('2001-01-01.md', '# An existing source entry');
+  await buildDiary({ rootDir: f.rootDir });
+  for (const name of ['index.html', 'styles.css', 'me.jpg', 'favicon.png', 'diary/index.html', 'diary/diary.css', 'diary/calendar.js', 'diary/calendar-model.js']) {
+    await writeFile(path.join(f.rootDir, name), 'Static asset fixture.');
+  }
+  const { createDiaryFixture } = await import('./helpers/diary-fixture.mjs');
+  const emptyRoot = path.join(f.rootDir, 'empty-fixture');
+  await createDiaryFixture({ sourceRoot: f.rootDir, destination: emptyRoot });
+  assert.deepEqual(await readdir(path.join(emptyRoot, 'diary', 'entries')), []);
+  assert.deepEqual(await readdir(path.join(emptyRoot, 'diary', 'posts')), []);
+  const context = {};
+  vm.runInNewContext(await readFile(path.join(emptyRoot, 'diary', 'entries.js'), 'utf8'), context);
+  assert.equal(context.DIARY_ENTRIES.length, 0);
+  assert.equal(await f.read('entries/2001-01-01.md'), '# An existing source entry');
+});

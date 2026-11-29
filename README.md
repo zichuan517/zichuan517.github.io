@@ -31,7 +31,7 @@ as you like.
 
 ### Write an entry
 
-1. Install Node.js 20 or later. In this project folder, run `npm ci` once.
+1. Install Node.js 22.12.0 or later. In this project folder, run `npm ci` once.
 2. Create `diary/entries/YYYY-MM-DD.md`, using the date you want to write
    under. Use one file per date; its first level-one heading becomes the
    title. If no title is given, the page uses the date.
@@ -66,6 +66,10 @@ again. To delete it, remove its Markdown file and rebuild; the calendar and
 its generated article will be updated together. Keep the generated pages
 and sources in the same commit. The generator preserves handmade files
 and refuses to overwrite a handmade page with the same date.
+When publishing through Git, include deleted generated articles in the
+commit as well. If you manually upload files using GitHub's website, also
+delete the obsolete `diary/posts/YYYY-MM-DD.html` from the remote repository;
+uploading new files alone does not remove old articles.
 
 An article's **Back to diary** link returns to the same month. All Diary
 content is publicly accessible, including Markdown in this public repository.
@@ -92,7 +96,7 @@ to your real diary. Screenshots are saved under the ignored `docs/diary-work/`.
 ## Publish on GitHub Pages
 
 1. Create or open the repository `zichuan517.github.io` under the `zichuan517` account.
-2. Upload `index.html`, `styles.css`, `me.jpg`, `.nojekyll`, and the complete `uploads/` folder to the root of the `main` branch.
+2. Upload `index.html`, `styles.css`, `me.jpg`, `favicon.png`, `.nojekyll`, and the complete `uploads/` and `diary/` folders to the root of the `main` branch. If you have written diary entries, run `npm run diary:build` first and include the generated files and any article deletions.
 3. In **Settings → Pages**, select **Deploy from a branch**, then **main** and **/ (root)**, and save.
 4. Wait for deployment to complete, then visit https://zichuan517.github.io/.
 

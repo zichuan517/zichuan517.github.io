@@ -92,7 +92,8 @@ export async function buildDiary({ rootDir = projectRoot } = {}) {
   }
   for (const entry of prepared) {
     const name = entry.date + '.html';
-    if (existing.some(item => item.name === name) && !generated.has(name)) {
+    const collision = existing.find(item => item.name.toLowerCase() === name);
+    if (collision && (collision.name !== name || !generated.has(name))) {
       throw new Error(`Refusing to overwrite a handmade file: diary/posts/${name}`);
     }
   }

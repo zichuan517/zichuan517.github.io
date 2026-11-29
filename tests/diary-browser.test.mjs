@@ -1,26 +1,26 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { cp, mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { buildDiary } from '../scripts/build-diary.mjs';
+import { createDiaryFixture } from './helpers/diary-fixture.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let browser, server, rootDir, base;
+let browser, server, rootDir, emptyRoot, base;
 
 before(async () => {
   browser = await chromium.launch({ channel: process.env.DIARY_BROWSER_CHANNEL || 'chrome', headless: true, timeout: 15000 });
   rootDir = await mkdtemp(path.join(tmpdir(), 'zichuan-diary-browser-'));
-  for (const item of ['index.html', 'styles.css', 'me.jpg', 'favicon.png', 'diary']) {
-    await cp(path.join(projectRoot, item), path.join(rootDir, item), { recursive: true });
-  }
-  await writeFile(path.join(rootDir, 'diary/entries/2026-11-29.md'), '# A quiet thought\n\n你好，世界。 A paragraph with **emphasis**.');
-  await writeFile(path.join(rootDir, 'diary/entries/2026-01-03.md'), '# Months apart\n\nNo daily writing requirement.');
-  await writeFile(path.join(rootDir, 'diary/entries/2024-02-29.md'), '# Leap day\n\nA rare date.');
-  await buildDiary({ rootDir });
+  await createDiaryFixture({ sourceRoot: projectRoot, destination: rootDir, entries: {
+    '2026-11-29': '# A quiet thought\n\n你好，世界。 A paragraph with **emphasis**.',
+    '2026-01-03': '# Months apart\n\nNo daily writing requirement.',
+    '2024-02-29': '# Leap day\n\nA rare date.',
+  } });
+  emptyRoot = path.join(rootDir, 'empty-fixture');
+  await createDiaryFixture({ sourceRoot: projectRoot, destination: emptyRoot });
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
   server = createServer(async (request, response) => {
     try {
@@ -127,6 +127,9 @@ async function swipe(page, start, end) {
   const session = await page.context().newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start.x, y: start.y }] });
   for (let i = 1; i <= 5; i++) {
+    // A real gesture takes time; an instantaneous injected drag can leave
+    // Chromium's native gesture recognizer suppressing the following tap.
+    await new Promise(resolve => setTimeout(resolve, 40));
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{
       x: start.x + (end.x - start.x) * i / 5, y: start.y + (end.y - start.y) * i / 5,
     }] });
@@ -147,11 +150,28 @@ test('horizontal touch changes month while vertical touch remains scrolling', as
   assert((await page.evaluate(() => window.scrollY)) > 0);
 });
 
-test('ships an empty archive that also works when opened directly as a local HTML file', async t => {
+test('a swipe starting on a written date does not open it, but a touch tap does', async t => {
+  const page = await pageFor(t, { viewport: { width: 390, height: 900 }, isMobile: true, hasTouch: true });
+  await page.goto(base + '/diary/index.html?month=2026-11');
+  await page.locator('a[data-date="2026-11-29"]').tap();
+  await page.waitForURL('**/posts/2026-11-29.html');
+  await page.goto(base + '/diary/index.html?month=2026-11');
+  const entry = await page.locator('a[data-date="2026-11-29"]').boundingBox();
+  const start = { x: entry.x + entry.width / 2, y: entry.y + entry.height / 2 };
+  await swipe(page, start, { x: start.x - 150, y: start.y });
+  assert.equal(new URL(page.url()).pathname, '/diary/index.html');
+  assert.equal(await page.locator('#month-heading').innerText(), 'December 2026');
+  await page.getByRole('button', { name: 'Previous month' }).tap();
+  await page.locator('a[data-date="2026-11-29"]').tap();
+  await page.waitForURL('**/posts/2026-11-29.html');
+  assert.equal(await page.locator('h1').innerText(), 'A quiet thought');
+});
+
+test('an empty archive also works when opened directly as a local HTML file', async t => {
   const page = await pageFor(t);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(pathToFileURL(path.join(projectRoot, 'diary/index.html')).href);
+  await page.goto(pathToFileURL(path.join(emptyRoot, 'diary/index.html')).href);
   assert.equal(await page.locator('#month-heading').innerText(), 'November 2026');
   assert.equal(await page.locator('#calendar-days a').count(), 0);
   assert.equal(await page.locator('#empty-state').isVisible(), true);
@@ -159,7 +179,7 @@ test('ships an empty archive that also works when opened directly as a local HTM
   assert.equal(await page.locator('#month-heading').innerText(), 'October 2026');
   assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(pathToFileURL(path.join(projectRoot, 'diary/index.html')).href);
+  await page.goto(pathToFileURL(path.join(emptyRoot, 'diary/index.html')).href);
   await mkdir(path.join(projectRoot, 'docs/diary-work'), { recursive: true });
   await page.screenshot({ path: path.join(projectRoot, 'docs/diary-work/diary-empty-desktop.png'), fullPage: true });
 });
